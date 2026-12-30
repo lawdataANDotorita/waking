@@ -1,6 +1,6 @@
 import { SUSPICION as S, SHIP } from './config.js';
 
-// What the Warden has noticed about the player. `value` runs 0..1; at 1 the player is discovered.
+// What Durga has noticed about the player. `value` runs 0..1; at 1 the player is discovered.
 export class Suspicion {
   constructor(awareness) {
     this.awareness = awareness;
@@ -15,7 +15,7 @@ export class Suspicion {
     this.quiet = 0; this.reason = reason; this.reasonAge = 0;
   }
 
-  // aimed: would this shot hit if the Warden kept doing what it is doing?
+  // aimed: would this shot hit if Durga kept doing what it is doing?
   shot(aimed) {
     this.heat += 1; this.sinceShot = 0;
     const over = Math.min(S.burstCap, this.heat - S.heatFree);

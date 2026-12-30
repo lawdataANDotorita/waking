@@ -5,7 +5,7 @@ const ICON = {
   off: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9.5l5 5M22 9.5l-5 5"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
 };
-const WHY = { burst: 'Firing too fast', tracking: 'Following it', stray: 'Out of formation', alone: 'Nowhere to hide' };
+const WHY = { burst: 'Firing too fast', tracking: 'Following her', stray: 'Out of formation', alone: 'Nowhere to hide' };
 
 export class UI {
   constructor() { this.shown = {}; this.look = 0; $('pause').innerHTML = ICON.pause; this.lid(0); }
@@ -21,9 +21,9 @@ export class UI {
   frame(w, view, levels, at) {
     const r = w.run;
     this.set('score', r.score.toLocaleString('en'));
-    this.set('lvl', `Level ${r.level + 1} of ${levels}, ${w.cfg.name}${r.loop ? `, night ${r.loop + 1}` : ''}`);
+    this.set('lvl', `Level ${r.level + 1} of ${levels}, ${w.cfg.gift.toLowerCase()}${r.loop ? `, night ${r.loop + 1}` : ''}`);
     this.set('hull', Math.max(0, w.player.hp) + '/' + Math.max(5, w.player.hp), v => { const [a, b] = v.split('/').map(Number); return Array.from({ length: b }, (_, i) => (i < a ? LEAF : LEAF.replace('<svg', '<svg class="off"'))).join(''); });
-    this.set('wakes', r.charges ? (r.charges > 1 ? `${r.charges} ships to wake` : '1 ship to wake') : '');
+    this.set('wakes', r.charges ? (r.charges > 1 ? `${r.charges} gods to wake` : '1 god to wake') : '');
     const hp = (w.boss.hp / w.boss.maxHp).toFixed(3); if (this.shown.hp !== hp) { this.shown.hp = hp; $('hpbar').style.cssText = `transform-origin:320px 37px;transform:scaleX(${0.18 + hp * 0.82});opacity:${+hp ? 1 : 0}`; }
     this.lid(w.discovered ? 1 : view.susp * 0.95);
     $('boss').classList.toggle('found', w.discovered);

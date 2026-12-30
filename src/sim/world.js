@@ -45,7 +45,7 @@ export class World {
         slotX: (c - (this.cols - 1) / 2) * SHIP.sx,
         slotY: ((this.rows - 1) / 2 - r) * SHIP.sy,
         ox: 0, oy: 0, vx: 0, vy: 0, x: 0, y: 0,
-        kind: r % 3, role: 'sleeper', hp: 1, alive: true,
+        kind: r % 5, role: 'sleeper', hp: 1, alive: true,
         fire: this.rand() * FLEET.fireMax, seed: this.rand(), hit: 0,
       });
     }
@@ -238,7 +238,7 @@ export class World {
         if (this.blocked(s, s.x + dir * 0.4, s.y)) dir = -dir;
         s.wantX = dir; s.wantY = 0;
       } else {
-        // Drift back towards its slot, leaning a little towards the Warden.
+        // Drift back towards its slot, leaning a little towards Durga.
         const target = clamp((this.boss.x - (s.x - s.ox)) * 0.15, -1.2, 1.2);
         s.wantX = clamp((target - s.ox) * 0.6, -0.45, 0.45);
         s.wantY = clamp(-s.oy * 0.5, -0.4, 0.4);

@@ -62,7 +62,7 @@ test('patient aimed fire with decoys stays hidden on the last level; pure aimed 
   assert.equal(go(true), false); assert.equal(go(false), true);
 });
 
-test('straying from cover raises suspicion, and discovery frees you and makes the Warden aim at you', () => {
+test('straying from cover raises suspicion, and discovery frees you and makes Durga aim at you', () => {
   const w = at(3); calm(w); const p = seat(w, 0, 4);
   for (const s of w.ships) if (s !== p && s.col < 6) s.alive = false;
   run(w, 8, { ...idle, x: -1, y: -1 });

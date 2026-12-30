@@ -96,19 +96,3 @@ export class Sky {
   }
 }
 
-// A tiny studio that turns the palette into reflections for the metalwork.
-export function envFor(renderer, p) {
-  const s = new THREE.Scene();
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: { a: { value: p.zenith }, b: { value: p.horizon }, c: { value: p.deep }, o: { value: p.orb }, l: { value: p.cloud } },
-    vertexShader: `varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);} `,
-    fragmentShader: `varying vec3 d; uniform vec3 a,b,c,o,l; void main(){ vec3 n=normalize(d);
-      vec3 col = n.y>0. ? mix(b*1.7,a*2.4+l*.5,smoothstep(0.,.8,n.y)) : mix(b*1.3,c*2.,smoothstep(0.,.25,-n.y));
-      col += o*9.*smoothstep(.93,.985,dot(n,normalize(vec3(.55,.62,.6))));
-      col += b*5.*smoothstep(.9,.98,dot(n,normalize(vec3(-.9,.25,.35))));
-      gl_FragColor=vec4(col,1.);} `,
-  })));
-  const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(s, 0.02); g.dispose();
-  return t.texture;
-}

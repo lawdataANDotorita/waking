@@ -1,27 +1,49 @@
 # Wakeling: design plan
 
-**One line.** A fleet of stained-glass ships drifts over a black sea, asleep. One of them has
-just opened its eye. It is you. Kill the thing in the water before it works out which one you are.
+**One line.** The gods drift over the river in lotus boats, asleep. One of them has just opened its
+eyes. It is you. Win Durga's game before she works out which one you are.
 
 ## The inversion
-You are not the lone gun. You are a single ship *inside* the formation the gun is shooting at.
+You are not the lone gun. You are a single god *inside* the formation the gun is shooting at.
 Your cover is the crowd, and every loss gives you room and takes away cover.
 
 ## World and look
-Art nouveau, not arcade neon: leaded-glass wings lit from inside, bronze hulls, whiplash-curve
-ironwork, flowing contour-line skies, a mirror sea. The six levels run from midnight to sunrise.
+**Indian leather shadow puppets**, the backlit kind: jewel colours, dark contour, gold ornament, rows
+of punched holes that let the lamp through. All of it is drawn in code (`src/render/art.js`) and lit
+in shaders, over a mirror river with leaf lamps and temples on the far bank. Six skies run from
+midnight to sunrise.
 
-Colour is a code and is never broken:
+**The fleet.** Garuda, Hanuman, Ganesha, Mayura (Kartikeya's peacock) and Nandi, one per row. The
+level intro tells you who you are tonight.
+
+**Durga.** In the myth the gods each give her a weapon. So each level a god arms her again, she grows
+another pair of arms, and that weapon is the new attack:
+
+| Level | Sky | Gift | Arms | Attack |
+|---|---|---|---|---|
+| 1 | Midnight | Vayu's bow | 2 | arrows, eyes shut |
+| 2 | Aurora | Agni's spears | 4 | pairs |
+| 3 | Storm | Indra's vajra | 6, and her lion | bursts in the crowd |
+| 4 | Blue hour | Shiva's trident | 8 | a column of light, telegraphed |
+| 5 | First light | Vishnu's discus | 10 | homing, plus fans of arrows |
+| 6 | Sunrise | all ten, third eye open | 10 | everything |
+
+**Respect.** These are living figures of worship, so nobody is killed. It is Durga's game (lila) and
+she is testing who is awake. Fallen boats scatter as marigold petals. When she loses she closes her
+eyes, lays down her weapons and returns to the river, as at the end of Durga Puja.
+
+Colour is a code:
 
 | Colour | Meaning |
 |---|---|
-| Cobalt, jade, violet | asleep: the fleet and its shots |
-| Gold | awake: you, the ships you wake, your shots |
-| Red | the Warden: its shots, its panes, the alarm |
+| Moonlit blues, greens, violets, eyes shut | asleep |
+| Full colour, gold glow, eyes open | awake: you, the gods you wake, your shots |
+| Red | Durga's shots and the alarm |
 
-The recurring image is **the eye**. Sleeping ships have a closed lid; yours is open. The Warden's
-eye is shut on level 1 and opens further every level. The suspicion meter *is* an eye opening.
+The recurring image is **the eye**: closed on sleepers, open on you, opening further on Durga each
+level. The suspicion meter is an eye, and the alarm is her third eye.
 
+Music: an original piece on the five notes of raga Durga, with tanpura drone, sitar and tabla.
 Type: Federo (display), Alegreya Sans (text). Both are OFL and bundled.
 
 ## Rules
@@ -32,7 +54,7 @@ far outside the grid you can go and lengthens as the fleet thins. Discovery cuts
 
 **Shooting.** Your choice, up to 10 shots a second. A shot's power grows with the time since the
 last one (1 to 10 damage), so patience and stealth pull the same way. Shots pass through friends.
-The Warden's shots hit the first ship they meet, so ships below you are shields.
+Durga's shots hit the first ship they meet, so ships below you are shields.
 
 **Suspicion** (0 to 1). All gains are multiplied by the level's awareness.
 
@@ -44,21 +66,12 @@ The Warden's shots hit the first ship they meet, so ships below you are shields.
 | Alone | almost no fleet left to hide in | Nowhere to hide |
 
 It drains while you behave. A deliberate miss breaks the "well-aimed" streak.
-Full meter: siren, red world, tether cut, and the Warden aims at you for the rest of the level.
+Full meter: siren, red world, tether cut, and Durga aims at you for the rest of the level.
 
 **Awareness by level:** 0, 0.12, 0.3, 0.6, 1.2, 3.5. Level 1 cannot be alarmed. On level 6 one
 short burst is enough.
 
-**The Warden.** One creature, six forms, a health bar each, and a faster phase below 45%.
-
-| Level | Sky | Form | Adds |
-|---|---|---|---|
-| 1 | Midnight | Bell buoy, eye shut | single shots |
-| 2 | Aurora | Two horns | paired shots |
-| 3 | Storm | Crown | flak shells that burst among the fleet |
-| 4 | Blue hour | Lighthouse | a telegraphed column of light |
-| 5 | First light | Three heads | fans and seekers |
-| 6 | Sunrise | The Lidless | everything, plus spirals |
+**Durga's strength** has its own bar each level, and she speeds up below 45%.
 
 **Waking others.** Score thresholds grant a charge. Touch a sleeping ship and wake it. It dodges,
 aims and paces itself, never raises suspicion, hits for half your power and dies in two hits.

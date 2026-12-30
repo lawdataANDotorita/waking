@@ -94,7 +94,7 @@ export class Boss {
 
   shoot(dx, slope, extra = {}) {
     const speed = extra.speed || this.c.shot, n = Math.hypot(1, slope);
-    const s = { id: this.w.nextId++, type: 'bolt', x: this.x + dx, y: this.top + 0.1, vx: slope / n * speed, vy: speed / n, r: 0.18, life: 8, ...extra };
+    const s = { id: this.w.nextId++, type: 'bolt', form: 'arrow', x: this.x + dx, y: this.top + 0.1, vx: slope / n * speed, vy: speed / n, r: 0.18, life: 8, ...extra };
     this.w.hostile.push(s); this.recoil = 1;
     return s;
   }
@@ -106,8 +106,8 @@ export class Boss {
     if (kind === 'single') { this.shoot(0, h); say(); }
     else if (kind === 'twin') {
       const g = this.half * 0.62;
-      this.shoot(-g, this.heading(sp, this.x - g)); say();
-      this.queue.push({ t: 0.16, fn: () => { this.shoot(g, this.heading(sp, this.x + g)); say(); } });
+      this.shoot(-g, this.heading(sp, this.x - g), { form: 'spear' }); say();
+      this.queue.push({ t: 0.16, fn: () => { this.shoot(g, this.heading(sp, this.x + g), { form: 'spear' }); say(); } });
     } else if (kind === 'fan') {
       const n = this.angry || this.phase === 2 ? 5 : 3;
       for (let i = 0; i < n; i++) this.shoot(0, h + (i - (n - 1) / 2) * 0.16);
@@ -115,9 +115,9 @@ export class Boss {
     } else if (kind === 'flak') {
       const t = this.angry ? w.player : (this.aim && this.aim.alive ? this.aim : this.chooseTarget());
       // Bursts just short of its target so the shards spray into the crowd.
-      this.shoot(0, h, { type: 'flak', speed: sp * 0.75, r: 0.3, burstY: Math.max(this.top + 2, t.y - 1.4) }); say();
+      this.shoot(0, h, { type: 'flak', form: 'vajra', speed: sp * 0.75, r: 0.3, burstY: Math.max(this.top + 2, t.y - 1.4) }); say();
     } else if (kind === 'seeker') {
-      const s = this.shoot((w.rand() < 0.5 ? -1 : 1) * this.half * 0.7, 0, { type: 'seeker', speed: sp * 0.5, r: 0.26, life: 5.5 });
+      const s = this.shoot((w.rand() < 0.5 ? -1 : 1) * this.half * 0.7, 0, { type: 'seeker', form: 'chakra', speed: sp * 0.5, r: 0.26, life: 5.5 });
       s.speed = sp * 0.5; s.target = this.chooseTarget(); say();
     } else if (kind === 'beam') {
       this.beam = { t: 0, x: this.x, burning: false, hit: new Set() }; this.beamCool = 6.5;
@@ -137,7 +137,7 @@ export class Boss {
   updateBeam(dt) {
     const b = this.beam, w = this.w; if (!b) return;
     b.t += dt;
-    if (b.t < BEAM.warn * 0.7) b.x = this.x; // it slides with the Warden, then locks
+    if (b.t < BEAM.warn * 0.7) b.x = this.x; // it slides with Durga, then locks
     if (b.t > BEAM.warn && !b.burning) { b.burning = true; w.emit('beamFire', { x: b.x }); }
     if (b.burning) for (const s of w.ships) {
       if (!s.alive || b.hit.has(s) || Math.abs(s.x - b.x) > BEAM.half + SHIP.hitX * 0.6) continue;

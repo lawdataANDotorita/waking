@@ -1,10 +1,10 @@
 # Wakeling
 
-A browser game. A fleet of stained-glass ships drifts over a black sea, asleep, while the Warden in
-the water shoots at it. One ship has just opened its eye. It's you. Bring the Warden down before it
-works out which one you are.
+A browser game. The gods drift over the river in lotus boats, asleep, while Durga tests them with her
+weapons. One of them has just opened its eyes. It's you. Win her game before she works out which one
+you are.
 
-![Level 5, First light](docs/screenshot.jpg)
+![Level 6, ten arms](docs/screenshot.jpg)
 
 ## Play
 
@@ -14,11 +14,11 @@ Open `dist/index.html` in a browser. Nothing to install.
 |---|---|---|
 | Move, if there's a gap | Arrows or WASD | Drag on the left |
 | Fire | Space | Fire button |
-| Wake the ship you're touching | E | Wake button |
+| Wake the god you're touching | E | Wake button |
 | Pause, sound | P, M | Buttons at the top |
 
 - Pause between shots: when the gold arc is full, a shot hits ten times harder.
-- The eye at the top is the suspicion meter. Quick bursts, following the Warden, a run of well-aimed
+- The eye at the top is the suspicion meter. Quick bursts, following Durga, a run of well-aimed
   shots and leaving the formation all open it. Missing on purpose helps.
 - Add `?level=4` to the address to start on a later level (1 to 6).
 

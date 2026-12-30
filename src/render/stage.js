@@ -5,14 +5,15 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bakeNoise } from './noise.js';
 import { PALETTES, GLASS, GOLD, PALE_GOLD, RED } from './palettes.js';
-import { Sky, envFor } from './sky.js';
+import { Sky } from './sky.js';
 import { Water, LIGHTS } from './water.js';
 import { Sprites, Particles, SHAPE } from './sprites.js';
 import { FleetView } from './fleet.js';
-import { BossView } from './bossview.js';
+import { BossView, Missiles } from './bossview.js';
 
 const EYE_Y = 3.1, DIST = 24, NEAR = 1, FAR = 900;
 const ALERT = new THREE.Color('#ffd0a0');
+const MARIGOLD = new THREE.Color('#ff8a12'), ROSE = new THREE.Color('#ff3a6a');
 const HOT = new THREE.Color('#ff4a2a'), WHITE = new THREE.Color('#fff4e0'), EMBER = new THREE.Color('#ff7a30'), SPRAY = new THREE.Color('#a8c8e8');
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -25,12 +26,11 @@ export class Stage {
     this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = true;
     const maps = bakeNoise();
     this.sky = new Sky(maps.noise); this.water = new Water(maps.normal);
-    this.back = new Sprites(300); this.front = new Sprites(4200); this.particles = new Particles(); this.fleet = new FleetView(); this.boss = new BossView();
+    this.back = new Sprites(300); this.front = new Sprites(4200); this.particles = new Particles(); this.fleet = new FleetView(); this.boss = new BossView(); this.missiles = new Missiles();
     this.back.mesh.renderOrder = 0; this.front.mesh.renderOrder = 10; this.water.mesh.renderOrder = -50;
     this.towers = this.makeTowers();
-    this.root.add(this.towers, this.back.mesh, this.fleet.group, this.boss.root, this.front.mesh);
+    this.root.add(this.towers, this.back.mesh, this.fleet.group, this.boss.root, this.front.mesh, this.missiles.group);
     this.scene.add(this.sky.mesh, this.water.mesh);
-    this.sun = new THREE.DirectionalLight('#fff', 1.6); this.sun.position.set(6, 9, 10); this.scene.add(this.sun);
 
     this.reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     this.water.u.tRefl.value = this.reflRT.texture;
@@ -65,16 +65,19 @@ export class Stage {
   }
 
   makeTowers() {
-    // Drowned iron spires on the horizon.
+    // Temples along the far bank.
     const g = new THREE.Group(); this.towerMat = new THREE.ShaderMaterial({
       uniforms: { uFog: { value: new THREE.Color() }, uDark: { value: new THREE.Color() }, uAlarm: { value: 0 } },
       vertexShader: `varying float d; varying float h; varying vec3 n; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=-w.z; h=abs(w.y); n=normalMatrix*normal; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `varying float d; varying float h; varying vec3 n; uniform vec3 uFog,uDark; uniform float uAlarm; void main(){ float f=clamp(.35+d*.0024+.35*exp(-h*.09),0.,.92); vec3 c=mix(uDark,uFog,f*.85)+uFog*.25*pow(clamp(1.-abs(normalize(n).z),0.,1.),3.); float l=dot(c,vec3(.4)); c=mix(c,vec3(.8,.05,.035)*l,uAlarm*.93); gl_FragColor=vec4(c,1.); }`,
     });
     const lathe = (pts, x, z, s) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.max(0.02, p[0]), p[1])), 18), this.towerMat); m.position.set(x, 0, z); m.scale.set(s, s, s); m.rotation.z = ((x * 13.7) % 1) * 0.07; g.add(m); };
-    const A = [[1.6, -2], [1.5, 1], [1.0, 2], [0.8, 7], [1.25, 7.6], [1.25, 8], [0.7, 8.3], [0.62, 10], [0.9, 10.4], [0.5, 11.2], [0.16, 12.2], [0.05, 15], [0, 15.4]];
-    const B = [[2.4, -2], [2.2, 2], [1.6, 3.2], [1.5, 5], [2.0, 5.6], [1.9, 6.6], [1.2, 8], [0.4, 8.7], [0.1, 10.5], [0, 10.6]];
-    const C = [[0.7, -2], [0.6, 6], [0.85, 6.5], [0.4, 7.4], [0.04, 11], [0, 11]];
+    const crown = (r, y) => [[r * .7, y], [r * 1.25, y + r * .25], [r * 1.25, y + r * .6], [r * .7, y + r * .85], [r * .3, y + r], [r * .55, y + r * 1.5], [r * .3, y + r * 1.9], [.05, y + r * 2.6], [0, y + r * 3.4]];
+    const curve = (r, h, n) => Array.from({ length: n * 2 }, (_, i) => { const t = (i >> 1) / n, k = r * Math.sqrt(Math.max(0, 1 - t ** 2.1)) * .95 + r * .12; return [k * (i % 2 ? .93 : 1.04), h * (t + (i % 2 ? .6 / n : 0))]; });
+    // shikhara, stepped gopuram, small shrine
+    const A = [[2.9, -2], [2.9, .8], [2.5, 1], ...curve(2.3, 11, 11).map(([r, y]) => [r, y + 1]), ...crown(.85, 11.6)];
+    const B = [[3.4, -2], [3.4, 2], ...Array.from({ length: 12 }, (_, i) => [3 - (i >> 1) * .36 + (i % 2 ? 0 : .22), 2 + (i >> 1) * 1.25 + (i % 2 ? 1 : 0)]), ...crown(.7, 9.4)];
+    const C = [[1.7, -2], [1.7, 2.4], [2.1, 2.5], [2.1, 2.9], ...curve(1.6, 5, 7).map(([r, y]) => [r, y + 2.9]), ...crown(.55, 7.7)];
     for (const [t, x, z, s] of [[A, -62, -130, 2.1], [C, -47, -118, 1.5], [B, -92, -170, 2.1], [A, 74, -150, 1.8], [B, 52, -120, 1.35], [C, 63, -128, 2.1], [C, 104, -190, 2.8], [A, 128, -230, 3], [A, -150, -250, 3.4], [B, -28, -270, 2.0], [C, 22, -300, 2.6], [B, 160, -260, 3], [C, -112, -210, 3.2]]) lathe(t, x, z, s);
     return g;
   }
@@ -82,8 +85,7 @@ export class Stage {
   setPalette(i, now = false) {
     this.palette = PALETTES[i];
     if (now) { this.sky.blend(this.palette, 1); this.water.blend(this.palette, 1); }
-    this.env?.dispose(); this.env = envFor(this.renderer, this.palette); this.scene.environment = this.env;
-    this.sun.color.copy(this.palette.orb);
+    this.boss.u.uSky.value.copy(this.palette.horizon).lerp(WHITE, .55);
   }
   startLevel(world) { this.setPalette(world.run.level); this.boss.build(world.run.level); this.fleet.reset(); this.view.alarm = 0; this.view.susp = 0; this.field = { W: world.W, H: world.H }; this.slow.length = 0; }
 
@@ -128,7 +130,7 @@ export class Stage {
       case 'allyHit': P.burst(14, () => ({ shape: SHAPE.shard, x: e.x, y: e.y, vx: rnd(-5, 5), vy: rnd(-3, 5), g: 7, life: rnd(.4, .8), size: rnd(.05, .1), spin: rnd(-9, 9), col: PALE_GOLD })); break;
       case 'wake': this.shock(e.x, e.y, .6); P.spawn({ shape: SHAPE.ring, x: e.x, y: e.y, vx: 0, vy: 0, size: .4, grow: 5, life: .9, col: GOLD, gain: 1.4 });
         P.burst(34, i => ({ x: e.x, y: e.y, vx: Math.cos(i) * rnd(1, 4), vy: Math.sin(i) * rnd(1, 4), drag: 2.4, life: rnd(.5, 1.4), size: rnd(.05, .13), col: GOLD, gain: 1.5 })); break;
-      case 'bossFire': P.burst(6, () => ({ x: e.x + rnd(-.1, .1), y: e.y + .1, vx: rnd(-1.5, 1.5), vy: rnd(1, 5), drag: 2, life: rnd(.15, .4), size: rnd(.07, .16), col: HOT, gain: 1.4 })); break;
+      case 'bossFire': this.boss.fired(e.kind); P.burst(6, () => ({ x: e.x + rnd(-.1, .1), y: e.y + .1, vx: rnd(-1.5, 1.5), vy: rnd(1, 5), drag: 2, life: rnd(.15, .4), size: rnd(.07, .16), col: HOT, gain: 1.4 })); break;
       case 'beamFire': this.kick(.5); this.water.ripple(e.x, 1.6); break;
       case 'flakBurst': P.spawn({ shape: SHAPE.ring, x: e.x, y: e.y, vx: 0, vy: 0, size: .4, grow: 4.5, life: .35, col: HOT, gain: 1.4 }); P.spawn({ shape: SHAPE.flare, x: e.x, y: e.y, vx: 0, vy: 0, size: 1.7, life: .22, col: HOT, gain: 1.6 }); this.kick(.15); break;
       case 'phase': this.kick(.8); this.shock(e.x, 2, 1); this.boss.pulse = 2; this.water.ripple(e.x, 2); P.burst(50, () => ({ x: e.x + rnd(-1, 1), y: rnd(.5, 2.5), vx: rnd(-7, 7), vy: rnd(2, 9), g: 9, life: rnd(.5, 1.3), size: rnd(.05, .14), col: EMBER, gain: 1.8, splash: true })); break;
@@ -138,7 +140,7 @@ export class Stage {
   }
   shatter(e, col, k) {
     const P = this.particles;
-    P.burst(24 * k | 0, () => ({ shape: SHAPE.shard, x: e.x + rnd(-.6, .6), y: e.y + rnd(-.4, .4), vx: rnd(-4, 4) * k, vy: rnd(-3, 5) * k, vz: rnd(-1, 3), g: 6, drag: .6, life: rnd(.8, 2.2), size: rnd(.06, .17), sy: rnd(.8, 2), spin: rnd(-8, 8), rot: rnd(0, 6), col, gain: 1.3, splash: Math.random() < .3 }));
+    P.burst(24 * k | 0, () => ({ shape: SHAPE.shard, x: e.x + rnd(-.6, .6), y: e.y + rnd(-.4, .4), vx: rnd(-4, 4) * k, vy: rnd(-3, 5) * k, vz: rnd(-1, 3), g: 6, drag: .6, life: rnd(.8, 2.2), size: rnd(.06, .17), sy: rnd(.8, 2), spin: rnd(-8, 8), rot: rnd(0, 6), col: Math.random() < .5 ? MARIGOLD : Math.random() < .5 ? ROSE : col, gain: 1.3, splash: Math.random() < .3 }));
     P.burst(16 * k | 0, () => ({ x: e.x, y: e.y, vx: rnd(-3, 3) * k, vy: rnd(-2, 4) * k, g: 3, drag: 1.2, life: rnd(.4, 1.3), size: rnd(.05, .12), col: EMBER, gain: 1.6 }));
     P.spawn({ shape: SHAPE.flare, x: e.x, y: e.y, vx: 0, vy: 0, size: 1.35 * k, life: .2, col: WHITE }); P.spawn({ x: e.x, y: e.y, vx: 0, vy: 0, size: 2 * k, life: .4, col, a: .8 });
     P.spawn({ shape: SHAPE.ring, x: e.x, y: e.y, vx: 0, vy: 0, size: .4, grow: 3.5 * k, life: .4, col });
@@ -154,16 +156,24 @@ export class Stage {
         if (p > .8 && Math.random() < dt * 60) this.particles.spawn({ x: s.x + rnd(-.1, .1), y: s.y + .4, vx: rnd(-.5, .5), vy: rnd(0, 2), life: .3, size: .07, col: c }); }
     }
     for (const h of world.hostile) {
-      const rot = Math.atan2(-h.vx, h.vy);
-      if (h.type === 'bolt') { f.add(SHAPE.bolt, h.x, h.y - .1, .12, .3, .78, rot, bolt, 1, 2.6); f.add(SHAPE.glow, h.x, h.y, .05, .75, .75, 0, HOT, .5); }
+      const rot = Math.atan2(-h.vx, h.vy), M = this.missiles;
+      if (h.type === 'bolt') { M.add(h.form, h.x, h.y, rot, h.form === 'spear' ? .52 : .56, .9); f.add(SHAPE.bolt, h.x, h.y - .1, .12, .26, .8, rot, bolt, .8, 1.5); f.add(SHAPE.glow, h.x, h.y, .05, .75, .75, 0, HOT, .5); }
       else if (h.type === 'shard') f.add(SHAPE.bolt, h.x, h.y, .12, .16, .36, rot, bolt, Math.min(1, h.life * 4), 2.4);
-      else { const k = 1 + .12 * Math.sin(t * 22); f.add(SHAPE.orb, h.x, h.y, .12, .55 * k, .55 * k, t * 3, bolt, 1, 2);
+      else { const k = 1 + .12 * Math.sin(t * 22); M.add(h.form, h.x, h.y, h.form === 'chakra' ? -t * 14 : t * 5, h.form === 'chakra' ? .62 : .72, .8); f.add(SHAPE.glow, h.x, h.y, .05, 1.05 * k, 1.05 * k, 0, h.type === 'flak' ? EMBER : RED, 1, 1.6); f.add(SHAPE.ring, h.x, h.y, .1, .56 * k, .56 * k, 0, bolt, .7);
         if (Math.random() < dt * 50) this.particles.spawn({ x: h.x, y: h.y, vx: rnd(-.6, .6), vy: rnd(-1.6, 0), life: rnd(.3, .6), size: rnd(.08, .16), col: h.type === 'flak' ? EMBER : RED, a: .8 }); }
     }
     const bm = world.boss.beam;
     if (bm) { const top = world.H + 6, y0 = world.boss.top - .4, mid = (top + y0) / 2, half = (top - y0) / 2;
       if (!bm.burning) { const w = .5 - .38 * (bm.warn || 0); f.add(SHAPE.line, bm.x - w, mid, .1, .035, half, 0, HOT, .5 + .5 * (bm.warn || 0), 1.4); f.add(SHAPE.line, bm.x + w, mid, .1, .035, half, 0, HOT, .5 + .5 * (bm.warn || 0), 1.4); f.add(SHAPE.orb, bm.x, world.boss.top, .8, .4 + .6 * (bm.warn || 0), .4 + .6 * (bm.warn || 0), 0, HOT, bm.warn || 0, 1.6); }
-      else { const k = Math.min(1, (1.55 - bm.t) * 6); f.add(SHAPE.beam, bm.x, mid, .14, (.95 + .08 * Math.sin(t * 60)) * k, half, 0, RED, 1, 1.1); f.add(SHAPE.flare, bm.x, world.boss.top, .9, 1.7, 1.7, t, HOT, k); this.particles.spawn({ x: bm.x + rnd(-.5, .5), y: rnd(y0, top), vx: rnd(-1, 1), vy: rnd(3, 8), life: .4, size: .08, col: HOT }); } }
+      else { const k = Math.min(1, (1.55 - bm.t) * 6); this.missiles.add('trident', bm.x, y0 + (bm.t - 1) / .55 * (world.H + 3 - y0), 0, 1.7, 1.6); f.add(SHAPE.beam, bm.x, mid, .14, (.95 + .08 * Math.sin(t * 60)) * k, half, 0, RED, 1, 1.1); f.add(SHAPE.flare, bm.x, world.boss.top, .9, 1.7, 1.7, t, HOT, k); this.particles.spawn({ x: bm.x + rnd(-.5, .5), y: rnd(y0, top), vx: rnd(-1, 1), vy: rnd(3, 8), life: .4, size: .08, col: HOT }); } }
+  }
+
+  // Leaf lamps adrift on the river, as at the evening aarti.
+  drawDiyas(t) {
+    this.diyas ??= Array.from({ length: 46 }, (_, i) => { const z = i < 9 ? rnd(1.5, 7) : -(rnd(0, 1) ** 1.6) * 110 - 2; return { x: rnd(-1, 1) * (17 - z * .5), z, s: rnd(.8, 1.3), p: rnd(0, 9) }; });
+    const a = 1 - this.view.alarm * .3;
+    for (const d of this.diyas) { const w = 19 - d.z * .5, x = ((d.x + t * .16 * d.s + w) % (2 * w)) - w, y = .14 + Math.sin(t * 1.1 + d.p) * .03, f = .8 + .2 * Math.sin(t * 9 + d.p * 7) * Math.sin(t * 5.3 + d.p), k = d.s * (d.z > 0 ? .75 : 1);
+      this.back.add(SHAPE.glow, x, y + .12, d.z, .62 * k, .5 * k, 0, EMBER, .5 * f * a); this.back.add(SHAPE.shard, x, y + .16, d.z + .01, .055 * k, .17 * k * f, 0, WHITE, a, 1.8); this.back.add(SHAPE.glow, x, y - .04, d.z, .24 * k, .05 * k, 0, GOLD, a, 1.3); }
   }
 
   // Thin instruments round your ship: gold = shot charge, red = suspicion.
@@ -185,16 +195,16 @@ export class Stage {
     if (this.palette.storm) { this.nextBolt -= realDt; if (this.nextBolt < 0) { this.nextBolt = rnd(5, 11); this.lit = this.reduced ? 0 : 1; this.onThunder?.(); } }
     this.lit = Math.max(0, (this.lit || 0) - realDt * 2.2); this.sky.u.uFlash.value = this.lit * this.lit * (this.palette.storm || 0);
     if (this.palette.storm) for (let i = 0; i < 2; i++) this.particles.spawn({ x: rnd(-24, 24), y: 19, z: rnd(-8, 3), vx: -3, vy: -26, life: 1, size: .018, sy: 22, rot: -.11, col: SPRAY, a: .3 });
-    // death of the Warden: a run of explosions while it sinks
-    if (this.chain) { const c = this.chain; c.t += dt; if (c.t > c.next && c.t < 2.6) { c.next += .13; const x = c.x + rnd(-2, 2), y = rnd(.3, 3.6); this.particles.burst(14, () => ({ x, y, z: rnd(.5, 1.5), vx: rnd(-6, 6), vy: rnd(0, 9), g: 8, life: rnd(.4, 1.4), size: rnd(.06, .2), col: Math.random() < .3 ? RED : EMBER, gain: 1.7, splash: true })); this.particles.spawn({ shape: SHAPE.flare, x, y, z: 1.5, vx: 0, vy: 0, size: rnd(1.5, 3), life: .25, col: EMBER, gain: 1.5 }); this.water.ripple(x, 1.5); this.onBoom?.(); this.kick(.4); } if (c.t > 4) this.chain = null; }
+    // she goes back to the river under a shower of petals
+    if (this.chain) { const c = this.chain; c.t += dt; if (c.t > c.next && c.t < 3) { c.next += .13; const x = c.x + rnd(-2, 2), y = rnd(.3, 3.6); this.particles.burst(14, () => ({ x, y, z: rnd(.5, 1.5), vx: rnd(-6, 6), vy: rnd(0, 9), g: 8, life: rnd(.4, 1.4), size: rnd(.06, .2), shape: SHAPE.shard, spin: rnd(-6, 6), sy: 1.5, col: Math.random() < .3 ? ROSE : Math.random() < .5 ? GOLD : MARIGOLD, gain: 1.5, splash: true })); this.particles.spawn({ shape: SHAPE.flare, x, y, z: 1.5, vx: 0, vy: 0, size: rnd(1, 2), life: .3, col: GOLD, gain: 1.1 }); this.water.ripple(x, 1.2); this.onBoom?.(); } if (c.t > 4) this.chain = null; }
 
     this.particles.update(dt, p => { this.splashes = (this.splashes || 0) + 1; if (this.splashes % 6 === 0) this.water.ripple(p.x, .35, p.z); });
-    this.back.begin(); this.front.begin();
+    this.back.begin(); this.front.begin(); this.missiles.begin(); this.drawDiyas(t);
     this.fleet.draw(world, v, this.back, realDt, t);
     this.boss.update(world, v, dt, t);
     this.drawShots(world, dt); this.particles.draw(this.front); this.drawMarks(world);
     const red = v.alarm * (.6 + .4 * Math.sin(t * 5)); if (red > .01) this.back.add(SHAPE.glow, world.boss.x, 2, -1.5, 9, 6, 0, RED, red * .28);
-    this.back.end(); this.front.end();
+    this.back.end(); this.front.end(); this.missiles.end();
     this.updateLights(world, v); this.water.update(dt, t); this.water.u.uAlarm.value = v.alarm;
     this.towerMat.uniforms.uFog.value.copy(this.water.u.uFog.value); this.towerMat.uniforms.uDark.value.copy(this.water.u.uDeep.value); this.towerMat.uniforms.uAlarm.value = v.alarm;
 
@@ -209,10 +219,10 @@ export class Stage {
 
     // mirror pass
     const R = this.renderer; R.info.reset();
-    S.uFlip.value = -1; this.root.scale.y = -1; this.water.mesh.visible = false; this.fleet.group.visible = false; this.back.mesh.visible = false;
+    S.uFlip.value = -1; this.root.scale.y = -1; this.water.mesh.visible = false; this.fleet.group.visible = false; this.boss.u.uMirror.value = 1;
     // The mirrored world is drawn with the same eye, so its rays bend with the horizon.
     R.clippingPlanes = this.clip; R.setRenderTarget(this.reflRT); R.clear(); R.render(this.scene, this.cam); R.setRenderTarget(null); R.clippingPlanes = [];
-    S.uFlip.value = 1; this.root.scale.y = 1; this.water.mesh.visible = this.fleet.group.visible = this.back.mesh.visible = true;
+    S.uFlip.value = 1; this.root.scale.y = 1; this.water.mesh.visible = this.fleet.group.visible = true; this.boss.u.uMirror.value = 0;
 
     const G = this.grade.uniforms; G.uTime.value = t; G.uAlarm.value = v.alarm; G.uPulse.value = .5 + .5 * Math.sin(t * 5.2);
     this.ab = Math.max(0, this.ab - realDt * .01); G.uAb.value = this.reduced ? 0 : this.ab; this.flash = Math.max(0, this.flash - realDt * 1.4); G.uFlash.value = this.flash;
@@ -229,7 +239,7 @@ export class Stage {
     for (const s of world.shots) if (s.from !== 'fleet' && i < 6) put(s.x, s.y, .2, 0.3 + (s.power || 0) * 0.7, GOLD);
     for (const h of world.hostile) if (i < 8) put(h.x, h.y, .2, 1.4, HOT);
     // the fleet's glass as three broad lamps
-    for (let k = 0; k < 3; k++) { let n = 0, x = 0, y = 0; for (const s of world.ships) if (s.alive && s.kind === k) { n++; x += s.x; y += s.y; } if (n) put(x / n + (k - 1) * 4, y / n, -3, .12 + n * .025, GLASS[k]); }
+    for (let k = 0; k < GLASS.length; k++) { let n = 0, x = 0, y = 0; for (const s of world.ships) if (s.alive && s.kind === k) { n++; x += s.x; y += s.y; } if (n) put(x / n + (k - 2) * 3, y / n, -3, .12 + n * .025, GLASS[k]); }
     while (i < LIGHTS) L[i++].w = 0;
   }
 }

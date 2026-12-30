@@ -1,5 +1,6 @@
 import { World, newRun, nextLevel } from './sim/world.js';
 import { LEVELS, PLAYER } from './sim/config.js';
+import { GODS } from './render/art.js';
 import { Stage } from './render/stage.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
@@ -7,12 +8,12 @@ import { UI, tally } from './ui.js';
 import { load, save } from './store.js';
 
 const LINES = [
-  'One of these is you. The Warden is asleep at the gun and shoots at shapes in the dark. Fire as fast as you like.',
-  'It’s stirring. It has started to notice ships that fire too fast.',
-  'It’s listening. Don’t follow it around, and miss on purpose now and then.',
-  'It’s searching. When two red lines close in, get out from between them.',
-  'It’s awake. A few quick shots are too many now.',
-  'It has no lids left to close. One slip and it knows.',
+  'Tonight you are {you}. Durga is deep in meditation, loosing arrows from Vayu’s bow with her eyes shut. Fire as fast as you like.',
+  'Tonight you are {you}. Agni has given her his spears, and her eyes are starting to open. She notices anyone who fires too fast.',
+  'Tonight you are {you}. Indra has given her the thunderbolt, and it bursts in the crowd. Don’t follow her around, and miss on purpose now and then.',
+  'Tonight you are {you}. Shiva has given her the trident. When two red lines close in, get out from between them.',
+  'Tonight you are {you}. Vishnu has given her the discus, and it hunts. A few quick shots are too many now.',
+  'Tonight you are {you}. She holds every gift at once, and her third eye is open. One slip and she knows.',
 ];
 const STEP = 1 / 60, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const best = { get v() { return +(load('best') || 0); }, put(n) { if (n > this.v) { save('best', n); return true; } return false; } };
@@ -48,7 +49,7 @@ addEventListener('resize', resize);
 function keysHtml() {
   return input.touch || matchMedia('(pointer: coarse)').matches
     ? '<dl class="keys"><dt>Left thumb</dt><dd>Move, if there’s a gap</dd><dt>Right thumb</dt><dd>Fire</dd></dl>'
-    : '<dl class="keys"><dt>Arrows or WASD</dt><dd>Move, if there’s a gap</dd><dt>Space</dt><dd>Fire</dd><dt>E</dt><dd>Wake the ship you’re touching</dd><dt>P, M</dt><dd>Pause, sound</dd></dl>';
+    : '<dl class="keys"><dt>Arrows or WASD</dt><dd>Move, if there’s a gap</dd><dt>Space</dt><dd>Fire</dd><dt>E</dt><dd>Wake the god you’re touching</dd><dt>P, M</dt><dd>Pause, sound</dd></dl>';
 }
 function title() {
   setMode('title'); ui.hud(false); ui.dim(true); sound.playing = false; sound.alarm = false; sound.tension = 0;
@@ -57,7 +58,7 @@ function title() {
   const p = world.player, mid = world.ships.find(s => s.col === (tall() ? 2 : 0) && s.row === 2);
   if (mid !== p) for (const k of ['slotX', 'slotY', 'row', 'col', 'kind']) [p[k], mid[k]] = [mid[k], p[k]];
   world.place(); stage.startLevel(world); stage.view.eyeShut = false;
-  ui.screen(`<h1>Wakeling</h1><p>The fleet drifts over the water, asleep. One ship has just opened its eye. It’s you. Bring down the Warden before it works out which one you are.</p><button class="go" data-do="main">Wake up</button>${best.v ? `<p>Best score ${best.v.toLocaleString('en')}</p>` : ''}${keysHtml()}`,
+  ui.screen(`<h1>Wakeling</h1><p>The gods drift over the river in their lotus boats, asleep. One of them has just opened its eyes. It’s you. Win Durga’s game before she works out which one you are.</p><button class="go" data-do="main">Wake up</button>${best.v ? `<p>Best score ${best.v.toLocaleString('en')}</p>` : ''}${keysHtml()}`,
     { main: () => { sound.start(); sound.play({ type: 'ui' }); const run = newRun(); if (params.has('level')) run.level = Math.max(0, Math.min(5, params.get('level') - 1 || 0)); begin(run); } });
 }
 function setMode(m) { mode = m; modeT = 0; }
@@ -67,29 +68,29 @@ function begin(run) {
   world = new World({ run, ...dims() });
   stage.startLevel(world); sound.level = run.level; sound.alarm = false; sound.tension = 0; sound.playing = false;
   stage.view.eyeShut = true; setMode('intro'); ui.hud(true); ui.dim(true); input.clear(); acc = 0; slow = 0;
-  const line = LINES[run.level];
-  ui.screen(`<h2>${world.cfg.name}</h2><p>${line}</p>`, { main: () => { if (modeT > 0.8) modeT = Math.max(modeT, 3.4); } });
+  const line = LINES[run.level].replace('{you}', GODS[world.player.kind]);
+  ui.screen(`<h2>${world.cfg.gift}</h2><p>${line}</p>`, { main: () => { if (modeT > 0.8) modeT = Math.max(modeT, 3.4); } });
   hints = run.level === 0 && !run.loop ? [
     [0.4, input.touch ? 'You’re the gold one. Drag on the left to move, if there’s a gap.' : 'You’re the gold one. Arrow keys move you, if there’s a gap.'],
-    [6, input.touch ? 'Hold the button to fire. It won’t notice. It’s asleep.' : 'Hold Space to fire. It won’t notice. It’s asleep.'],
+    [6, input.touch ? 'Hold the button to fire. Her eyes are shut.' : 'Hold Space to fire. Her eyes are shut.'],
     [12, 'Pause between shots. When the gold arc is full, a shot hits ten times harder.'],
     [20, 'When a neighbour falls, its place is yours to move into.'],
-  ] : run.level === 1 && !run.loop ? [[0.4, 'The eye at the top opens as it gets suspicious. Behave, and it closes again.']] : [];
+  ] : run.level === 1 && !run.loop ? [[0.4, 'The eye at the top opens as she gets suspicious. Behave, and it closes again.']] : [];
 }
 function finish() {
   best.put(world.run.score);
   const r = world.result, last = world.run.level === LEVELS.length - 1;
-  const rows = [[`Ships saved, ${r.saved} of ${r.total}`, r.savedBonus]];
-  if (world.cfg.awareness) rows.push(world.discovered ? ['It found you', 0] : ['Never discovered', r.stealth]);
-  if (r.allies) rows.push([r.allies > 1 ? 'Woken ships coming with you' : 'Woken ship coming with you', r.allies]);
+  const rows = [[`Boats saved, ${r.saved} of ${r.total}`, r.savedBonus]];
+  if (world.cfg.awareness) rows.push(world.discovered ? ['She found you', 0] : ['Never discovered', r.stealth]);
+  if (r.allies) rows.push([r.allies > 1 ? 'Woken gods coming with you' : 'Woken god coming with you', r.allies]);
   rows.push(['Score', r.score, true]);
   setMode('done'); ui.dim(true); const go = () => { sound.play({ type: 'ui' }); begin(nextLevel(world.run)); };
-  if (last) ui.screen(`<h2>Morning</h2><p>The Warden is gone, and the sun is up. All along the line, eyes are starting to open.</p>${tally(rows)}<button class="go" data-do="main">Play a harder night</button><button class="alt" data-do="home">Back to title</button>`, { main: go, home: title });
-  else ui.screen(`<h2>It sinks</h2><p>Something larger is already rising in its place.</p>${tally(rows)}<button class="go" data-do="main">Next level</button>`, { main: go });
+  if (last) ui.screen(`<h2>Morning</h2><p>Durga lays down all ten weapons. It was her game from the start, and she was waiting for someone to wake. She goes home to the river until next year.</p>${tally(rows)}<button class="go" data-do="main">Play a harder night</button><button class="alt" data-do="home">Back to title</button>`, { main: go, home: title });
+  else ui.screen(`<h2>She smiles</h2><p>Durga goes back under the river. Another god is waiting there with a stronger weapon for her.</p>${tally(rows)}<button class="go" data-do="main">Next level</button>`, { main: go });
 }
 function lost() {
   const top = best.put(world.run.score); setMode('done'); ui.dim(true); const cp = checkpoint;
-  ui.screen(`<h2>You went down</h2><p>${world.discovered ? 'It knew exactly which one you were.' : 'It never knew who it had hit.'}</p>${tally([['Level', `${world.run.level + 1} of ${LEVELS.length}`], ['Warden’s health left', Math.ceil(world.boss.hp / world.boss.maxHp * 100) + '%'], [top ? 'New best score' : 'Score', world.run.score, true]])}<button class="go" data-do="main">Try this level again</button><button class="alt" data-do="home">Start over</button>`,
+  ui.screen(`<h2>You went down</h2><p>${world.discovered ? 'She knew exactly which one you were.' : 'She never knew who she had hit.'}</p>${tally([['Level', `${world.run.level + 1} of ${LEVELS.length}`], ['Durga’s strength left', Math.ceil(world.boss.hp / world.boss.maxHp * 100) + '%'], [top ? 'New best score' : 'Score', world.run.score, true]])}<button class="go" data-do="main">Try this level again</button><button class="alt" data-do="home">Start over</button>`,
     { main: () => { sound.play({ type: 'ui' }); begin({ ...cp, hp: Math.max(cp.hp, PLAYER.hp) }); }, home: title });
 }
 function pause() {
@@ -104,7 +105,7 @@ function onEvents() {
     stage.onEvent(e, world); sound.play(e);
     if (e.type === 'discovered') { slow = 0.7; ui.shout('You’ve been discovered'); sound.alarm = true; hints = []; ui.hint(input.touch ? 'Nothing holds you now. Dodge, and give it everything.' : 'Nothing holds you now. Dodge, and give it everything.', 4); navigator.vibrate?.([80, 60, 160]); }
     else if (e.type === 'bossDown') { slow = 1.3; sound.alarm = false; sound.tension = 0; sound.playing = false; ui.hint(null); }
-    else if (e.type === 'charge') ui.hint(input.touch ? 'You can wake a ship. Touch one and press Wake.' : 'You can wake a ship. Touch one and press E.', 6);
+    else if (e.type === 'charge') ui.hint(input.touch ? 'You can wake another god. Touch one and press Wake.' : 'You can wake another god. Touch one and press E.', 6);
     else if (e.type === 'wake') ui.hint('It’s awake. It will look after itself, and it won’t give you away.', 4);
     else if (e.type === 'playerHit') navigator.vibrate?.(50);
   }

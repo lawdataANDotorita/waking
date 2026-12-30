@@ -22,5 +22,6 @@ export const PALETTES = raw.map(p => {
   return o;
 });
 
-export const GLASS = [c('#2f6dff'), c('#1fcf9a'), c('#8d58ff')];
+// Moonlight tints of the sleeping gods, one per kind.
+export const GLASS = [c('#28cfa0'), c('#3f7dff'), c('#a868ff'), c('#2ab4ee'), c('#8d98ff')];
 export const GOLD = c('#ffb02e'), PALE_GOLD = c('#ffd98a'), RED = c('#ff2a1c');
