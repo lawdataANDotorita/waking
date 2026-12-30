@@ -35,11 +35,12 @@ export class UI {
   }
   hint(text, secs = 4.5) { clearTimeout(this.ht); const h = $('hint'); if (!text) { h.classList.remove('on'); return; } h.textContent = text; h.classList.add('on'); this.ht = setTimeout(() => h.classList.remove('on'), secs * 1000); }
   shout(text) { const s = $('shout'); s.textContent = text; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); }
-  screen(html, actions = {}) {
+  screen(html, actions = {}, cls = '') {
     const s = $('screen'); if (!html) { s.classList.remove('on'); s.inert = true; this.actions = null; return; }
-    s.innerHTML = `<div>${html}</div>`; s.inert = false; s.classList.add('on'); this.actions = actions;
+    s.className = cls; s.innerHTML = `<div>${html}</div>`; s.inert = false; s.classList.add('on'); this.actions = actions;
     for (const b of s.querySelectorAll('[data-do]')) b.addEventListener('click', () => actions[b.dataset.do]());
     s.querySelector('.go')?.focus({ preventScroll: true });
+    s.scrollTop = 0;
   }
   touchMode() { $('touch').hidden = false; }
 }

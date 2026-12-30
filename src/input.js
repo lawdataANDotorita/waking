@@ -9,6 +9,7 @@ export class Input {
       if (e.code === 'KeyP' || e.code === 'Escape') return handlers.pause();
       const a = MAP[e.code]; if (!a) return;
       const onButton = document.activeElement?.tagName === 'BUTTON' && (a === 'fire' || a === 'enter');
+      if (onButton && e.repeat) e.preventDefault(); // a held trigger must not press the next screen's button
       if (!onButton) { if (a !== 'enter') e.preventDefault(); if ((a === 'fire' || a === 'enter') && !e.repeat) handlers.confirm(); }
       if (a === 'wake' && !e.repeat) this.wakeEdge = true;
       this.k[a] = true;

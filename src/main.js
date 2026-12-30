@@ -6,14 +6,15 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { UI, tally } from './ui.js';
 import { load, save } from './store.js';
+import { STORIES, pickTale } from './stories.js';
 
 const LINES = [
-  'Tonight you are {you}. Durga is deep in meditation, loosing arrows from Vayu’s bow with her eyes shut. Fire as fast as you like.',
-  'Tonight you are {you}. Agni has given her his spears, and her eyes are starting to open. She notices anyone who fires too fast.',
-  'Tonight you are {you}. Indra has given her the thunderbolt, and it bursts in the crowd. Don’t follow her around, and miss on purpose now and then.',
-  'Tonight you are {you}. Shiva has given her the trident. When two red lines close in, get out from between them.',
-  'Tonight you are {you}. Vishnu has given her the discus, and it hunts. A few quick shots are too many now.',
-  'Tonight you are {you}. She holds every gift at once, and her third eye is open. One slip and she knows.',
+  'Durga is deep in meditation, loosing arrows from Vayu’s bow with her eyes shut. Fire as fast as you like.',
+  'Agni has given her his spears, and her eyes are starting to open. She notices anyone who fires too fast.',
+  'Indra has given her the thunderbolt, and it bursts in the crowd. Don’t follow her around, and miss on purpose now and then.',
+  'Shiva has given her the trident. When two red lines close in, get out from between them.',
+  'Vishnu has given her the discus, and it hunts. A few quick shots are too many now.',
+  'She holds every gift at once, and her third eye is open. One slip and she knows.',
 ];
 const STEP = 1 / 60, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const best = { get v() { return +(load('best') || 0); }, put(n) { if (n > this.v) { save('best', n); return true; } return false; } };
@@ -58,7 +59,7 @@ function title() {
   const p = world.player, mid = world.ships.find(s => s.col === (tall() ? 2 : 0) && s.row === 2);
   if (mid !== p) for (const k of ['slotX', 'slotY', 'row', 'col', 'kind']) [p[k], mid[k]] = [mid[k], p[k]];
   world.place(); stage.startLevel(world); stage.view.eyeShut = false;
-  ui.screen(`<h1>Wakeling</h1><p>The gods drift over the river in their lotus boats, asleep. One of them has just opened its eyes. It’s you. Win Durga’s game before she works out which one you are.</p><button class="go" data-do="main">Wake up</button>${best.v ? `<p>Best score ${best.v.toLocaleString('en')}</p>` : ''}${keysHtml()}`,
+  ui.screen(`<h1>Wakeling</h1><p>The gods drift over the river in their lotus boats, asleep. One of them has just opened its eyes. It’s you. Win Durga’s game before she works out which one you are.</p><button class="go" data-do="main">Play</button>${best.v ? `<p>Best score ${best.v.toLocaleString('en')}</p>` : ''}${keysHtml()}`,
     { main: () => { sound.start(); sound.play({ type: 'ui' }); const run = newRun(); if (params.has('level')) run.level = Math.max(0, Math.min(5, params.get('level') - 1 || 0)); begin(run); } });
 }
 function setMode(m) { mode = m; modeT = 0; }
@@ -67,9 +68,11 @@ function begin(run) {
   checkpoint = { ...run };
   world = new World({ run, ...dims() });
   stage.startLevel(world); sound.level = run.level; sound.alarm = false; sound.tension = 0; sound.playing = false;
-  stage.view.eyeShut = true; setMode('intro'); ui.hud(true); ui.dim(true); input.clear(); acc = 0; slow = 0;
-  const line = LINES[run.level].replace('{you}', GODS[world.player.kind]);
-  ui.screen(`<h2>${world.cfg.gift}</h2><p>${line}</p>`, { main: () => { if (modeT > 0.8) modeT = Math.max(modeT, 3.4); } });
+  stage.view.eyeShut = true; setMode('story'); ui.hud(true); ui.dim(true); input.clear(); acc = 0; slow = 0;
+  // Nothing moves until the player has read their story and chosen to wake.
+  const kind = world.player.kind, tale = pickTale(kind);
+  ui.screen(`<h2>${GODS[kind]}</h2><p class="who">${STORIES[kind].who}</p><div class="tale" tabindex="0"><h3>${tale.title}</h3><p>${tale.text}</p></div><div class="foot"><p><b>Level ${run.level + 1}, ${world.cfg.gift.toLowerCase()}.</b> ${LINES[run.level]}</p><button class="go" data-do="main">Wake up</button></div>`,
+    { main: () => { if (mode !== 'story' || modeT < 0.8) return; setMode('intro'); ui.screen(null); } }, 'story');
   hints = run.level === 0 && !run.loop ? [
     [0.4, input.touch ? 'You’re the gold one. Drag on the left to move, if there’s a gap.' : 'You’re the gold one. Arrow keys move you, if there’s a gap.'],
     [6, input.touch ? 'Hold the button to fire. Her eyes are shut.' : 'Hold Space to fire. Her eyes are shut.'],
@@ -114,17 +117,21 @@ function onEvents() {
 const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 function aimFocus(k, sideX = 0, sideY = 0) { const f = stage.focus; f.x = world.player.x + sideX; f.y = world.player.y + sideY; f.k = k; }
 
+// Close on the sleeping player, beside or above the text.
+const storyShot = k => (tall() ? aimFocus(0.86 * k, 0, -3.1 * k) : aimFocus(0.92 * k, -3.1 * k, 0));
+
 export function tick(real) {
   modeT += real; let dt = real;
   if (slow > 0 && !reduced) { slow -= real; dt *= 0.3; }
   if (paused) dt = 0;
   if (mode === 'title') { tall() ? aimFocus(0.86, 0, -2.2) : aimFocus(0.96, -1.35, 0); stage.sleep = Math.max(0, 1 - modeT / 1.4); }
+  else if (mode === 'story') { stage.sleep = Math.max(0, 0.75 - modeT * 1.2); storyShot(1); }
   else if (mode === 'intro') {
-    if (modeT > 0.5 && stage.view.eyeShut) { stage.view.eyeShut = false; sound.play({ type: 'eye' }); }
-    stage.sleep = Math.max(0, 0.75 - modeT * 1.2); const k = 1 - ease((modeT - 2.7) / 1.3);
-    tall() ? aimFocus(0.85 * k, 0, -2 * k) : aimFocus(0.85 * k, -2.6 * k, 0);
-    if (modeT > 2.7 && ui.actions) { ui.screen(null); ui.dim(false); }
-    if (modeT > 4) { setMode('play'); sound.playing = true; stage.focus.k = 0; }
+    stage.sleep = 0;
+    if (stage.view.eyeShut) { stage.view.eyeShut = false; sound.play({ type: 'eye' }); }
+    storyShot(1 - ease((modeT - 1.1) / 1.3));
+    if (modeT > 1.3) ui.dim(false);
+    if (modeT > 2.4) { setMode('play'); sound.playing = true; stage.focus.k = 0; }
   } else if (mode === 'play') {
     acc = Math.min(acc + dt, 0.1);
     while (acc >= STEP) { world.update(STEP, input.read()); acc -= STEP; onEvents(); }

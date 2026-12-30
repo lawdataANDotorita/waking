@@ -13,8 +13,11 @@ of punched holes that let the lamp through. All of it is drawn in code (`src/ren
 in shaders, over a mirror river with leaf lamps and temples on the far bank. Six skies run from
 midnight to sunrise.
 
-**The fleet.** Garuda, Hanuman, Ganesha, Mayura (Kartikeya's peacock) and Nandi, one per row. The
-level intro tells you who you are tonight.
+**The fleet.** Garuda, Hanuman, Ganesha, Mayura (Kartikeya's peacock) and Nandi, one per row.
+
+**Stories.** Every round, retries included, opens on your character asleep in close-up with a short tale
+about them (`src/stories.js`, six or seven each). Nothing starts until you press *Wake up*. Tales don't
+repeat until you've had them all; folk and regional ones say so.
 
 **Durga.** In the myth the gods each give her a weapon. So each level a god arms her again, she grows
 another pair of arms, and that weapon is the new attack:

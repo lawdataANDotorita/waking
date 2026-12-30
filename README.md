@@ -22,6 +22,9 @@ Open `dist/index.html` in a browser. Nothing to install.
   shots and leaving the formation all open it. Missing on purpose helps.
 - Add `?level=4` to the address to start on a later level (1 to 6).
 
+Each round opens with a short tale about the god you're playing. The round starts when you press
+**Wake up**. To add tales, edit `src/stories.js`.
+
 ## Put it online
 
 `dist/` is the complete website.
